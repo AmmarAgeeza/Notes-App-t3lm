@@ -37,6 +37,11 @@ class HomeView extends StatelessWidget {
                     const SizedBox(height: 24),
                     BlocBuilder<NoteCubit, NoteState>(
                       builder: (context, state) {
+                        if (state is NoteLoading) {
+                          return const Center(
+                            child: CircularProgressIndicator(),
+                          );
+                        }
                         if (state is NoteLoaded) {
                           return Column(
                             children: _buildNotes(context, state.filteredNotes),
