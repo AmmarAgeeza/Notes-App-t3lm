@@ -1,11 +1,19 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:notes_app_t3lm/cubit/note_state.dart';
+import 'package:notes_app_t3lm/data/sqflite_helper.dart';
 import 'package:notes_app_t3lm/models/note_category.dart';
 import 'package:notes_app_t3lm/models/note_model.dart';
-import 'package:notes_app_t3lm/cubit/note_state.dart';
 
 class NoteCubit extends Cubit<NoteState> {
-  NoteCubit() : super(NoteInitial()) {
-    loadDummyNotes();
+  final SqfliteHelper sqfliteHelper;
+  NoteCubit(this.sqfliteHelper) : super(NoteInitial()) {
+    getAllNotes();
+  }
+
+  void getAllNotes() async {
+    emit(NoteLoading());
+    final notes = await sqfliteHelper.getAllNotes();
+    emit(NoteLoaded(notes: notes, filteredNotes: notes, searchQuery: ''));
   }
 
   void loadDummyNotes() {
@@ -32,8 +40,7 @@ class NoteCubit extends Cubit<NoteState> {
       Note(
         id: '3',
         title: 'Groceries',
-        content:
-            'Oat milk, avocados, whole grain bread, dark chocolate 85%...',
+        content: 'Oat milk, avocados, whole grain bread, dark chocolate 85%...',
         category: NoteCategory.personal,
         createdAt: DateTime(now.year, now.month, 24),
         isFavorite: false,
@@ -68,11 +75,7 @@ class NoteCubit extends Cubit<NoteState> {
       ),
     ];
 
-    emit(NoteLoaded(
-      notes: notes,
-      filteredNotes: notes,
-      searchQuery: '',
-    ));
+    emit(NoteLoaded(notes: notes, filteredNotes: notes, searchQuery: ''));
   }
 
   void searchNotes(String query) {
@@ -80,82 +83,49 @@ class NoteCubit extends Cubit<NoteState> {
     if (currentState is! NoteLoaded) return;
 
     if (query.isEmpty) {
-      emit(currentState.copyWith(
-        filteredNotes: currentState.notes,
-        searchQuery: '',
-      ));
+      emit(
+        currentState.copyWith(
+          filteredNotes: currentState.notes,
+          searchQuery: '',
+        ),
+      );
     } else {
-      final filtered = currentState.notes.where((note) {
+      final List<Note> filtered = currentState.notes.where((note) {
         return note.title.toLowerCase().contains(query.toLowerCase()) ||
             note.content.toLowerCase().contains(query.toLowerCase());
       }).toList();
 
-      emit(currentState.copyWith(
-        filteredNotes: filtered,
-        searchQuery: query,
-      ));
+      emit(currentState.copyWith(filteredNotes: filtered, searchQuery: query));
     }
   }
 
-  void addNote(Note note) {
-    final currentState = state;
-    if (currentState is! NoteLoaded) return;
-    final updatedNotes = [note, ...currentState.notes];
-    emit(currentState.copyWith(
-      notes: updatedNotes,
-      filteredNotes: currentState.searchQuery.isEmpty
-          ? updatedNotes
-          : _filterNotes(updatedNotes, currentState.searchQuery),
-    ));
+  void addNote(Note note) async {
+    emit(NoteLoading());
+    await sqfliteHelper.insert(note);
+    getAllNotes();
   }
 
-  void updateNote(Note updatedNote) {
-    final currentState = state;
-    if (currentState is! NoteLoaded) return;
-
-    final updatedNotes = currentState.notes.map((note) {
-      return note.id == updatedNote.id ? updatedNote : note;
-    }).toList();
-
-    emit(currentState.copyWith(
-      notes: updatedNotes,
-      filteredNotes: currentState.searchQuery.isEmpty
-          ? updatedNotes
-          : _filterNotes(updatedNotes, currentState.searchQuery),
-    ));
+  void updateNote(Note updatedNote) async {
+    emit(NoteLoading());
+    await sqfliteHelper.update(updatedNote);
+    getAllNotes();
   }
 
-  void deleteNote(String id) {
-    final currentState = state;
-    if (currentState is! NoteLoaded) return;
-
-    final updatedNotes = currentState.notes.where((note) => note.id != id).toList();
-
-    emit(currentState.copyWith(
-      notes: updatedNotes,
-      filteredNotes: currentState.searchQuery.isEmpty
-          ? updatedNotes
-          : _filterNotes(updatedNotes, currentState.searchQuery),
-    ));
+  void deleteNote(String id) async {
+    emit(NoteLoading());
+    await sqfliteHelper.delete(id);
+    getAllNotes();
   }
 
-  void toggleFavorite(String id) {
+  Future<void> toggleFavorite(String id) async {
     final currentState = state;
     if (currentState is! NoteLoaded) return;
 
-    final updatedNotes = currentState.notes.map((note) {
-      if (note.id == id) {
-        return note.copyWith(isFavorite: !note.isFavorite);
-      }
-      return note;
-    }).toList();
+    final note = currentState.notes.firstWhere((n) => n.id == id);
+    final updatedNote = note.copyWith(isFavorite: !note.isFavorite);
 
-    emit(currentState.copyWith(
-      notes: updatedNotes,
-      filteredNotes: currentState.searchQuery.isEmpty
-          ? updatedNotes
-          : _filterNotes(updatedNotes, currentState.searchQuery),
-    ));
+    await sqfliteHelper.update(updatedNote);
+    getAllNotes();
   }
 
   List<Note> _filterNotes(List<Note> notes, String query) {

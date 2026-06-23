@@ -4,6 +4,7 @@ import 'package:notes_app_t3lm/cubit/note_cubit.dart';
 import 'package:notes_app_t3lm/cubit/category_cubit.dart';
 import 'package:notes_app_t3lm/core/theme/app_theme.dart';
 import 'package:notes_app_t3lm/core/routes.dart';
+import 'package:notes_app_t3lm/data/sqflite_helper.dart';
 class NotesApp extends StatelessWidget {
   const NotesApp({super.key});
 
@@ -11,7 +12,7 @@ class NotesApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
-        BlocProvider(create: (_) => NoteCubit()),
+        BlocProvider(create: (_) => NoteCubit(SqfliteHelper.instance)),
         BlocProvider(create: (_) => CategoryCubit()),
       ],
       child: MaterialApp(

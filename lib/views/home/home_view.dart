@@ -3,17 +3,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:notes_app_t3lm/cubit/note_cubit.dart';
 import 'package:notes_app_t3lm/cubit/note_state.dart';
 import 'package:notes_app_t3lm/models/note_model.dart';
+import 'package:notes_app_t3lm/widgets/app_header.dart';
 import 'package:notes_app_t3lm/widgets/note_card.dart';
 import 'package:notes_app_t3lm/widgets/search_bar.dart';
-import 'package:notes_app_t3lm/widgets/app_header.dart';
 
 class HomeView extends StatelessWidget {
   final VoidCallback onAddNote;
 
-  const HomeView({
-    super.key,
-    required this.onAddNote,
-  });
+  const HomeView({super.key, required this.onAddNote});
 
   @override
   Widget build(BuildContext context) {
@@ -42,9 +39,7 @@ class HomeView extends StatelessWidget {
                             children: _buildNotes(context, state.filteredNotes),
                           );
                         }
-                        return const Center(
-                          child: CircularProgressIndicator(),
-                        );
+                        return const Center(child: CircularProgressIndicator());
                       },
                     ),
                   ],
@@ -67,9 +62,9 @@ class HomeView extends StatelessWidget {
         const SizedBox(height: 100),
         Text(
           'No notes found',
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: const Color(0xFF777587),
-              ),
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium?.copyWith(color: const Color(0xFF777587)),
         ),
       ];
     }
@@ -105,10 +100,7 @@ class HomeView extends StatelessWidget {
               context.read<NoteCubit>().deleteNote(note.id);
               Navigator.pop(dialogContext);
             },
-            child: const Text(
-              'Delete',
-              style: TextStyle(color: Colors.red),
-            ),
+            child: const Text('Delete', style: TextStyle(color: Colors.red)),
           ),
         ],
       ),
